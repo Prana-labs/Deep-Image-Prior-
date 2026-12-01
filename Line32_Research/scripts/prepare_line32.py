@@ -75,9 +75,8 @@ def main():
     hdr = np.asarray(tr["h"])
     be = lambda o, d: np.frombuffer(np.ascontiguousarray(hdr[:, o:o + np.dtype(d).itemsize]).tobytes(), d).astype(np.int64)
     cdp, ns_h, dt_h = be(20, ">i4"), be(114, ">u2"), be(116, ">u2")
-    data = ibm2f(np.asarray(tr["d"]))                      # traces x samples, float64, exact IBM decode
+    data = ibm2f(np.asarray(tr["d"]))
 
-    # whole-line facts (for the record; nothing is changed)
     corrupt = ~np.isfinite(data) | (np.abs(data) > CORRUPT_ABS)
     zero = data == 0
     last_nz = NS - 1 - np.argmax(~zero[:, ::-1], axis=1)
@@ -87,7 +86,6 @@ def main():
             "first_nonzero_sample_range": [int(first_nz.min()), int(first_nz.max())],
             "n_traces_ending_before_last_sample": int((last_nz < NS - 1).sum())}
 
-    # window checks: refuse on any violation
     W = data[t0:t1 + 1, s0:s1 + 1]
     chk = {"shape_traces_x_samples": list(W.shape),
            "n_corrupt_in_window": int(corrupt[t0:t1 + 1, s0:s1 + 1].sum()),
@@ -106,7 +104,7 @@ def main():
         sys.exit(3)
 
     os.makedirs(out)
-    A = W.T.copy()                                         # rows = time samples, columns = traces
+    A = W.T.copy()
     np.save(os.path.join(out, "crop_raw_float64.npy"), A)
     p = float(np.percentile(np.abs(A), PCT))
     hi, lo = int((A > p).sum()), int((A < -p).sum())

@@ -18,7 +18,6 @@ L = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "Line32_Resea
 OUT = os.path.join(L, "inspection")
 os.makedirs(OUT, exist_ok=True)
 
-# Fig. 4: candidate crops (IBM float decoded directly; 5,688 traces x 3,000 samples, 240-byte trace headers)
 p, ns = os.path.join(L, "dataset", "raw", "CSDS32_1.SGY"), 3000
 tr = np.memmap(p, dtype=np.dtype([("h", "u1", 240), ("d", ">u4", ns)]), mode="r", offset=3600, shape=(5688,))
 u = np.asarray(tr["d"]).astype(np.uint32)
@@ -42,7 +41,6 @@ for k, (n, t0, s0, c) in enumerate(C):
     a.set_xlabel("trace"); a.set_ylabel("time (s)")
 fig.tight_layout(); fig.savefig(os.path.join(OUT, "crop_candidates.png"), dpi=95); plt.close(fig)
 
-# Fig. 5: C1 inputs (Track A reference = Track B input, Track A noisy input, histogram)
 P = os.path.join(L, "dataset", "processed", "C1")
 r = json.load(open(os.path.join(P, "preprocessing_record.json")))
 ref = np.load(os.path.join(P, "reference_gray_512_float32.npy"))

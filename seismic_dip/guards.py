@@ -17,7 +17,7 @@ import time
 import os
 import sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "baseline_code_snapshot"))
-from dip import resources  # unchanged baseline helpers
+from dip import resources
 
 
 def check_gpu(max_util_pct=None, min_free_GiB=8.0, samples=5, interval_s=1.0, status_fn=None):

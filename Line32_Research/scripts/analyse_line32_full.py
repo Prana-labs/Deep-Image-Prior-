@@ -32,13 +32,11 @@ from scipy.ndimage import uniform_filter
 from scipy.stats import kurtosis
 
 RID = sys.argv[1]
-# Portable paths : repository root, overridable with SEISMIC_DIP_ROOT; run folders are read from
-# Line32_Research/runs/ (override with LINE32_RUNS).
 SSD = os.environ.get("SEISMIC_DIP_ROOT", os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")))
 SHM = os.environ.get("LINE32_RUNS", os.path.join(SSD, "Line32_Research", "runs"))
 L = os.path.join(SSD, "Line32_Research")
 sys.path.insert(0, os.path.join(SSD, "baseline_code_snapshot"))
-from dip import metrics  # noqa: E402  (unchanged metric code: FBC, PSNR, SSIM)
+from dip import metrics
 
 PROC = os.path.join(L, "dataset", "processed", "C1")
 OUT_M = os.path.join(L, "metrics")
@@ -51,7 +49,7 @@ DT = 0.004
 plt.rcParams.update({"font.family": "serif", "font.serif": ["cmr10", "DejaVu Serif"], "axes.formatter.use_mathtext": True,
                      "mathtext.fontset": "cm", "font.size": 8, "axes.titlesize": 8, "axes.labelsize": 8, "legend.fontsize": 7,
                      "xtick.labelsize": 7, "ytick.labelsize": 7, "savefig.dpi": 300, "axes.unicode_minus": False})
-W2, W1 = 6.85, 3.3  # two-column and one-column figure widths (inches)
+W2, W1 = 6.85, 3.3
 
 ref = np.load(os.path.join(PROC, "reference_chw3_512_float32.npy"))[0].astype(np.float64)
 noisy = np.load(os.path.join(PROC, "trackA_noisy_gray_repeated_s0_sigma25_chw3.npy"))[0].astype(np.float64)
@@ -88,11 +86,10 @@ def band_masks(shape):
     return metrics.FBC(hwc(ref)).band_idx
 
 
-# ----------------------------------------------------------------------------------------------- Track A
 def track_a():
     runs = load("trackA")
     s0 = next(iter(runs.values()))["s"]
-    fbc_perfect = metrics.FBC(hwc(noisy))(hwc(ref))          # FBC an output equal to the reference would score
+    fbc_perfect = metrics.FBC(hwc(noisy))(hwc(ref))
     F = np.abs(np.fft.fftshift(np.fft.fft2(ref - ref.mean()))) ** 2
     idx = band_masks(ref.shape)
     tot = sum(F.ravel()[i].sum() for i in idx)
@@ -129,7 +126,6 @@ def track_a():
     json.dump(res, open(os.path.join(OUT_M, f"full_{RID}_trackA.json"), "w"), indent=1)
 
     b = res["baselines"]
-    # A1: PSNR vs step
     fig, ax = plt.subplots(figsize=(W2, 2.6))
     for c in CONFIGS:
         P = np.stack([r["log"]["psnr_gt"] for r in runs.values() if r["cfg"] == c])
@@ -143,7 +139,6 @@ def track_a():
     ax.set_xlim(0, 4999); ax.set_ylim(16, 28); ax.set_xlabel("Optimization iteration"); ax.set_ylabel("PSNR vs reference (dB)")
     ax.legend(ncol=6, loc="upper center", frameon=False, bbox_to_anchor=(0.5, 1.16)); ax.grid(alpha=0.3, lw=0.4)
     fig.tight_layout(); fig.savefig(os.path.join(OUT_F, "A1_psnr_curves.png")); plt.close(fig)
-    # A2: per-seed best / final / stop PSNR
     fig, ax = plt.subplots(figsize=(W1, 2.4))
     for i, c in enumerate(CONFIGS):
         for v in [v for v in res["runs"].values() if v["cfg"] == c]:
@@ -156,7 +151,6 @@ def track_a():
     ax.scatter([], [], color="0.3", marker="^", s=14, label="best (oracle)"); ax.scatter([], [], color="0.3", marker="o", s=14, label="step 4,999")
     ax.scatter([], [], color="k", marker="x", s=14, label="Eq. (8) stop"); ax.legend(fontsize=6, loc="lower left", frameon=False)
     fig.tight_layout(); fig.savefig(os.path.join(OUT_F, "A2_seedwise_psnr.png")); plt.close(fig)
-    # A3: FBC per band, seed 0
     fig, axs = plt.subplots(2, 3, figsize=(W2, 3.6), sharex=True, sharey=True)
     for a, c in zip(axs.ravel(), CONFIGS):
         lg = runs[f"{c}_s0"]["log"]
@@ -171,7 +165,6 @@ def track_a():
     for a in axs[1]: a.set_xlabel("Optimization iteration")
     for a in axs[:, 0]: a.set_ylabel(r"FBC $\bar H^{(n)}$")
     fig.tight_layout(); fig.savefig(os.path.join(OUT_F, "A3_fbc_seed0.png")); plt.close(fig)
-    # A4: stopping statistic
     fig, axs = plt.subplots(2, 3, figsize=(W2, 3.4), sharex=True)
     for a, c in zip(axs.ravel(), CONFIGS):
         lg = runs[f"{c}_s0"]["log"]
@@ -184,7 +177,6 @@ def track_a():
     for a in axs[1]: a.set_xlabel("Optimization iteration")
     for a in axs[:, 0]: a.set_ylabel(r"$r = \mathcal{B}/\mathcal{S}$")
     fig.tight_layout(); fig.savefig(os.path.join(OUT_F, "A4_ratio_seed0.png")); plt.close(fig)
-    # A5: reconstructions seed 0 (best and final), same grey scale
     fig, axs = plt.subplots(2, 7, figsize=(W2, 2.55))
     axs[0, 0].imshow(ref, cmap="gray", vmin=0, vmax=1); axs[0, 0].set_title("(a) reference", fontsize=6.5)
     axs[1, 0].imshow(noisy, cmap="gray", vmin=0, vmax=1); axs[1, 0].set_title(f"(b) noisy {b['noisy_psnr']:.2f} dB", fontsize=6.5)
@@ -195,7 +187,6 @@ def track_a():
         axs[1, j].imshow(r["final"], cmap="gray", vmin=0, vmax=1); axs[1, j].set_title(f"{c} step 4,999\n{r['s']['final_psnr']:.2f} dB", fontsize=6)
     for a in axs.ravel(): a.axis("off")
     fig.tight_layout(pad=0.3); fig.savefig(os.path.join(OUT_F, "A5_reconstructions_seed0.png")); plt.close(fig)
-    # A6: zoom (rows 0-191, traces 0-191 = upper-left 768 ms x 192 traces): reference, noisy, A2 best, B14 final, Dpaper final
     sl = (slice(0, 192), slice(0, 192))
     panels = [("reference", ref), ("noisy input", noisy), ("A2 best (oracle)", np.load(os.path.join(runs["A2_s0"]["dir"], "oracle_best.npy"))[0]),
               ("B14 step 4,999", runs["B14_s0"]["final"]), ("Dpaper step 4,999", runs["Dpaper_s0"]["final"]), ("A1 step 4,999", runs["A1_s0"]["final"])]
@@ -206,7 +197,6 @@ def track_a():
     return res
 
 
-# ----------------------------------------------------------------------------------------------- Track B
 def local_corr(a, b, w=31):
     ma, mb = uniform_filter(a, w), uniform_filter(b, w)
     cab = uniform_filter(a * b, w) - ma * mb
@@ -281,7 +271,6 @@ def track_b():
                    "Eq. (8) stop were not saved as arrays, so stop-step panels use the nearest saved snapshot (8-bit PNG) for display only.")
     json.dump(res, open(os.path.join(OUT_M, f"full_{RID}_trackB.json"), "w"), indent=1)
 
-    # B1: input / output / residual (seed 0, step 4,999), same scale; residual x2 display gain
     fig, axs = plt.subplots(3, 6, figsize=(W2, 3.75))
     for j, c in enumerate(CONFIGS):
         o = runs[f"{c}_s0"]["final"]
@@ -292,7 +281,6 @@ def track_b():
     axs[2, 0].set_ylabel(r"residual $\times 2$", fontsize=7)
     for a in axs.ravel(): a.set_xticks([]); a.set_yticks([])
     fig.tight_layout(pad=0.3); fig.savefig(os.path.join(OUT_F, "B1_panels_seed0.png")); plt.close(fig)
-    # B2: local correlation maps
     fig, axs = plt.subplots(1, 6, figsize=(W2, 1.55))
     for a, c in zip(axs, CONFIGS):
         o = runs[f"{c}_s0"]["final"]
@@ -300,7 +288,6 @@ def track_b():
         a.set_title(f"{c}  mean$|\\rho|$={res['runs'][f'{c}_s0']['local_rho_mean_abs']:.2f}", fontsize=6); a.axis("off")
     fig.colorbar(im, ax=axs, fraction=0.012, pad=0.01)
     fig.savefig(os.path.join(OUT_F, "B2_local_corr_seed0.png"), bbox_inches="tight"); plt.close(fig)
-    # B3: amplitude spectra (output and residual), seed 0
     fig, axs = plt.subplots(1, 2, figsize=(W2, 2.3), sharey=True)
     for a, what in zip(axs, ["output", "residual"]):
         a.semilogy(f, Ax, color="k", lw=1.1, label="input (field)")
@@ -311,7 +298,6 @@ def track_b():
         a.set_title(f"{what} spectrum"); a.grid(alpha=0.3, lw=0.4)
     axs[0].set_ylabel("Mean amplitude"); axs[1].legend(fontsize=6, frameon=False, ncol=2)
     fig.tight_layout(); fig.savefig(os.path.join(OUT_F, "B3_spectra_seed0.png")); plt.close(fig)
-    # B4: f-k spectra for input, Dpaper output/residual, A1 output/residual
     def fk(a_):
         return 20 * np.log10(np.abs(np.fft.fftshift(np.fft.fft2(a_ - a_.mean())))[256:, :] + 1e-6)
     pan = [("input", ax_), ("Dpaper output", runs["Dpaper_s0"]["final"] - 0.5), ("Dpaper residual", x - runs["Dpaper_s0"]["final"]),
@@ -324,7 +310,6 @@ def track_b():
         a.set_title(t_, fontsize=7); a.set_xlabel("k (cycles/trace)", fontsize=6.5)
     axs[0].set_ylabel("f (Hz)"); fig.colorbar(h, ax=axs, fraction=0.012, pad=0.01, label="dB")
     fig.savefig(os.path.join(OUT_F, "B4_fk_seed0.png"), bbox_inches="tight"); plt.close(fig)
-    # B5: FBC (reference = field data) and stopping ratio, seed 0
     fig, axs = plt.subplots(2, 6, figsize=(W2, 2.9), sharex=True)
     for j, c in enumerate(CONFIGS):
         lg = runs[f"{c}_s0"]["log"]; st = runs[f"{c}_s0"]["s"]["stop_paper_eq8"]["t"]
@@ -339,7 +324,6 @@ def track_b():
         axs[1, j].set_xlabel("iteration", fontsize=6.5)
     axs[0, 0].set_ylabel("FBC"); axs[1, 0].set_ylabel("r = B/S")
     fig.tight_layout(pad=0.3); fig.savefig(os.path.join(OUT_F, "B5_fbc_ratio_seed0.png")); plt.close(fig)
-    # B6: nearest saved snapshot at or before the Eq. (8) stop vs step 4,999 (display only)
     from matplotlib.image import imread
     fig, axs = plt.subplots(2, 6, figsize=(W2, 2.65))
     for j, c in enumerate(CONFIGS):

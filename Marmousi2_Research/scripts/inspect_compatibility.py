@@ -15,7 +15,7 @@ from scipy.ndimage import gaussian_filter
 
 root, snap, f16_png = sys.argv[1], sys.argv[2], sys.argv[3]
 sys.path.insert(0, snap)
-from dip.metrics import FBC, blur_sharp_ratio, psnr, ssim, rgb2gray  # unchanged copies
+from dip.metrics import FBC, blur_sharp_ratio, psnr, ssim, rgb2gray
 
 P = os.path.join(root, "dataset/processed")
 F = os.path.join(root, "plots/phase1_data")
@@ -30,14 +30,12 @@ p = rec["normalisation"]["p"]
 hwc = lambda chw: np.ascontiguousarray(chw.transpose(1, 2, 0))
 out = {}
 
-# F16 reference (natural image), same noise model as the original script
 import imageio.v2 as imageio
 f16 = imageio.imread(f16_png).astype(np.float32)[..., :3] / 255.0
 f16_chw = f16.transpose(2, 0, 1).copy()
 np.random.seed(0)
 f16_noisy = np.clip(f16_chw + np.random.normal(scale=25 / 255, size=f16_chw.shape), 0, 1).astype(np.float32)
 
-# ---------- 1. spectral energy per FBC ring (does each band contain signal?) ----------
 def ring_energy(gray):
     fb = FBC(np.repeat(gray[..., None], 3, 2), 0.2)
     ps = np.abs(np.fft.fftshift(np.fft.fft2(gray - gray.mean()))) ** 2
@@ -49,30 +47,27 @@ seis_gray = clean[0].astype(np.float64)
 f16_gray = rgb2gray(f16).astype(np.float64)
 e_s, corner_s, cnt = ring_energy(seis_gray)
 e_f, corner_f, _ = ring_energy(f16_gray)
-noise_share = 1 / 5  # white noise: energy share proportional to bin count
+noise_share = 1 / 5
 out["fbc_ring_energy_fraction"] = {
     "band_bin_counts": cnt,
     "white_noise_share_by_bins": [c / (512 * 512) for c in cnt],
     "seismic_clean": e_s, "seismic_corners_outside_rings": corner_s,
     "f16_clean": e_f, "f16_corners_outside_rings": corner_f}
 
-# per-ring clean-signal-to-noise power ratio for the provisional sigma
 sig = 25 / 255
 def ring_snr(gray):
     fb = FBC(np.repeat(gray[..., None], 3, 2), 0.2)
     ps = np.abs(np.fft.fftshift(np.fft.fft2(gray - gray.mean()))) ** 2
-    npow = sig ** 2 * gray.size  # expected |FFT(noise)|^2 per bin
+    npow = sig ** 2 * gray.size
     return [float(10 * np.log10(ps.ravel()[i].mean() / npow)) for i in fb.band_idx]
 out["per_ring_signal_to_noise_db_sigma25"] = {"seismic": ring_snr(seis_gray), "f16": ring_snr(f16_gray)}
 
-# FBC an ideal denoiser would score (output = clean), reference = noisy target as in the code
 def fbc_of(out_hwc, ref_hwc):
     return FBC(ref_hwc, 0.2)(out_hwc)
 out["fbc_if_output_equals_clean"] = {"seismic_noisyA": fbc_of(hwc(clean), hwc(nA)),
                                      "seismic_noisyB": fbc_of(hwc(clean), hwc(nB)),
                                      "f16": fbc_of(f16, hwc(f16_noisy))}
 
-# ---------- 2. blur / sharpness / ratio (stopping statistic) ----------
 def bsr(chw):
     b, s, r = blur_sharp_ratio(hwc(chw))
     return {"B": float(b), "S": float(s), "r": float(r)}
@@ -89,9 +84,8 @@ out["psnr_ssim_inputs"] = {
     "seismic_constant_0.5": [psnr(clean, np.full_like(clean, 0.5)), ssim(clean, np.full_like(clean, 0.5))],
     "f16_noisy": [psnr(f16_chw, f16_noisy), ssim(f16_chw, f16_noisy)]}
 
-# ---------- 3. noise-free check of the reference ----------
 first_nz = np.argmax(full != 0, axis=1)
-kz = np.fft.rfftfreq(full.shape[1], d=5.0)          # cycles / m
+kz = np.fft.rfftfreq(full.shape[1], d=5.0)
 spec = np.mean(np.abs(np.fft.rfft(full, axis=1)) ** 2, axis=0)
 spec_db = 10 * np.log10(spec / spec.max() + 1e-30)
 out["reference_noise_free_checks"] = {
@@ -104,7 +98,6 @@ out["reference_noise_free_checks"] = {
 
 json.dump(out, open(os.path.join(root, "metrics/phase1_compatibility.json"), "w"), indent=1)
 
-# ---------- figures ----------
 vm = p
 fig, ax = plt.subplots(figsize=(13, 4.2))
 ext = [0, 17.0, 3.5, 0]

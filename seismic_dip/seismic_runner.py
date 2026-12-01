@@ -28,15 +28,15 @@ import sys
 import time
 
 sys.dont_write_bytecode = True
-from . import data_line32, data_seismic, guards  # noqa: E402  (also puts the baseline snapshot on sys.path)
-import numpy as np  # noqa: E402
-import torch  # noqa: E402
-import torch.nn as nn  # noqa: E402
-import yaml  # noqa: E402
+from . import data_line32, data_seismic, guards
+import numpy as np
+import torch
+import torch.nn as nn
+import yaml
 
-from dip import data, metrics, models, stopping  # noqa: E402  (unchanged baseline)
-from dip.monitor import Monitor  # noqa: E402
-from dip.runner import LOG_COLS, cfg_hash, environment, save_png  # noqa: E402
+from dip import data, metrics, models, stopping
+from dip.monitor import Monitor
+from dip.runner import LOG_COLS, cfg_hash, environment, save_png
 
 CKPT_VERSION = 1
 
@@ -79,8 +79,6 @@ def spectral_row(step, layers):
         s = float(torch.linalg.svdvals(W)[0])
         est = getattr(m, "last_sigma", None)
         est = float(est) if est is not None else np.nan
-        # norm of the weight the network actually uses: w / max(1, sigma_used / lambda), where
-        # sigma_used is the estimator's value (power iteration) or the exact SVD value (original code)
         used = est if np.isfinite(est) else s
         eff = s / max(1.0, used / lam) if lam else s
         row += [s, eff, est]
@@ -118,7 +116,6 @@ def run(cfg, processed, seed, iters, out_root, variant="A", monitor_mode="fast",
     torch.backends.cuda.matmul.allow_tf32 = tf32
     torch.backends.cudnn.allow_tf32 = tf32
 
-    # 2026-11-29 (Part B): line-32 crops use data_line32; Marmousi2 inputs take the unchanged data_seismic path.
     loader = data_line32 if data_line32.is_line32(processed) else data_seismic
     clean, noisy, dinfo = loader.load(processed, variant, crop)
     image = dinfo.get("image_tag", f"marmousi2_{variant}") + (f"_crop{crop}" if crop else "")
@@ -158,7 +155,6 @@ def run(cfg, processed, seed, iters, out_root, variant="A", monitor_mode="fast",
               open(os.path.join(run_dir, f"env{'_resume_' + dt.datetime.now().strftime('%H%M%S') if resume else ''}.json"), "w"),
               indent=2, default=str)
 
-    # ---- same RNG order as the baseline runner (seed -> [no noise draw] -> input -> network) ----
     data.seed_all(seed)
     img = clean
     _, H, W = img.shape
@@ -249,7 +245,7 @@ def run(cfg, processed, seed, iters, out_root, variant="A", monitor_mode="fast",
             save_png(out_np, os.path.join(run_dir, "snapshots", f"iter_{step:05d}.png"))
         if p_gt > best[0]:
             best = (p_gt, out_np.copy(), step)
-        if sn_every and step % sn_every == 0:          # logging only: reads weights before the update
+        if sn_every and step % sn_every == 0:
             sn_rows.append(spectral_row(step, layers))
 
         fallback = False
@@ -278,7 +274,7 @@ def run(cfg, processed, seed, iters, out_root, variant="A", monitor_mode="fast",
                              torch.cuda.max_memory_allocated() / 2**20])
         if ckpt_every and (step + 1) % ckpt_every == 0 and step + 1 < iters:
             last_ckpt[0] = save_ckpt(step)
-        if progress_every and (step % progress_every == 0 or step == iters - 1):   # logging only
+        if progress_every and (step % progress_every == 0 or step == iters - 1):
             el = t_prev + time.perf_counter() - t_start
             done = step + 1 - start_step
             prog = dict(step=step, iters=iters, loss=rows[-1][2], psnr_gt=p_gt, best_psnr=float(best[0]),
@@ -290,7 +286,7 @@ def run(cfg, processed, seed, iters, out_root, variant="A", monitor_mode="fast",
             with open(os.path.join(run_dir, "progress.json.tmp"), "w") as fh:
                 json.dump(prog, fh)
             os.replace(os.path.join(run_dir, "progress.json.tmp"), os.path.join(run_dir, "progress.json"))
-        if stop_after is not None and step >= stop_after:   # test hook: simulate an interruption
+        if stop_after is not None and step >= stop_after:
             _drain(mon)
             if mon is not None and mon.pool is not None:
                 mon.pool.shutdown()
@@ -317,7 +313,7 @@ def run(cfg, processed, seed, iters, out_root, variant="A", monitor_mode="fast",
                    header="step,gpu_util_pct,gpu_used_MiB_all_processes,torch_alloc_MiB,torch_peak_MiB",
                    comments="", fmt="%.6g")
     final = out_np
-    if final is None:  # resumed exactly at the end
+    if final is None:
         final = best[1]
     np.save(os.path.join(run_dir, "final.npy"), final)
     save_png(final, os.path.join(run_dir, "final.png"))
@@ -358,7 +354,7 @@ def main(argv=None):
     p = argparse.ArgumentParser()
     p.add_argument("--config", required=True)
     p.add_argument("--processed", required=True)
-    p.add_argument("--variant", default="A", choices=["A", "B", "field"])  # "field" = Part B Track B (line 32 only)
+    p.add_argument("--variant", default="A", choices=["A", "B", "field"])
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--iters", type=int, default=None)
     p.add_argument("--out-root", required=True)

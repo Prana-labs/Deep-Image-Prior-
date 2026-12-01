@@ -16,7 +16,6 @@ import sys
 import numpy as np
 
 FMT = {1: (">u4", "ibm"), 2: (">i4", None), 3: (">i2", None), 5: (">f4", None), 8: ("i1", None)}
-# (name, byte offset (0-based), dtype) -- SEG-Y rev 1 trace header positions
 TH = [("tracl", 0, ">i4"), ("tracr", 4, ">i4"), ("fldr", 8, ">i4"), ("tracf", 12, ">i4"), ("ep", 16, ">i4"),
       ("cdp", 20, ">i4"), ("cdpt", 24, ">i4"), ("trid", 28, ">i2"), ("offset", 36, ">i4"), ("scalco", 70, ">i2"),
       ("sx", 72, ">i4"), ("sy", 76, ">i4"), ("gx", 80, ">i4"), ("gy", 84, ">i4"), ("delrt", 108, ">i2"),
@@ -104,7 +103,7 @@ def inspect(path, out):
         ax.set_xlabel("trace index (0-based)"); ax.set_ylabel("time (ms)")
         ax.set_title(f"{os.path.basename(path)}: {ntr} traces x {ns} samples, clip ±p99 |A|")
         fig.tight_layout(); fig.savefig(os.path.join(out, f"quicklook_{name}.png"), dpi=90); plt.close(fig)
-    except Exception as e:  # figure is optional
+    except Exception as e:
         print("quicklook failed:", e)
     return res
 

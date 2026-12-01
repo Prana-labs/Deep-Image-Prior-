@@ -100,7 +100,6 @@ def main():
         "scalco_unique": sorted(set(int(v) for v in hdr["scalco"])),
     }
 
-    # independent reader cross-check
     if a.segyio_path:
         sys.path.insert(0, a.segyio_path)
         import segyio
@@ -116,13 +115,10 @@ def main():
 
     rep["full_section"] = stats(data)
     rep["full_section"]["shape_traces_x_samples"] = list(data.shape)
-    # water layer check: leading exact zeros per trace (noise-free synthetic should be exactly 0 above the seabed)
     first_nz = np.argmax(data != 0, axis=1)
     rep["full_section"]["first_nonzero_sample_per_trace"] = {"min": int(first_nz.min()), "max": int(first_nz.max())}
     np.save(os.path.join(out, "full_section_traces_x_samples_float64.npy"), data)
 
-    # crop by CDP number -> verify against headers
-    # textual header C10: "CDP (multiplied by 1000)" -> header value = 1000 * CDP number
     assert np.all(hdr["cdp"] % 1000 == 0), "CDP header not a multiple of 1000"
     cdp_num = hdr["cdp"] // 1000
     rep["trace_header_checks"]["cdp_number_is_1_to_n"] = bool(np.array_equal(cdp_num, np.arange(1, bh["ntr"] + 1)))
@@ -137,15 +133,14 @@ def main():
     t0, t1 = TR0 - 1, TR1 - 1
     assert (i0, i1) == (t0, t1), f"CDP lookup {i0},{i1} != one-based convention {t0},{t1}"
     crop_info["sx_first_last_trace_m"] = [hdr["sx"][t0] / 1000.0, hdr["sx"][t1] / 1000.0]
-    A_ts = data[t0:t1 + 1, S0:S1 + 1]               # traces x samples
-    A = A_ts.T.copy()                                # image rows = depth, cols = traces
+    A_ts = data[t0:t1 + 1, S0:S1 + 1]
+    A = A_ts.T.copy()
     assert A.shape == (512, 512), A.shape
     crop_info["image_layout"] = "rows = depth samples (top = 500 m), columns = traces (left = CDP 1105)"
     rep["crop"] = crop_info
     rep["crop_raw_stats"] = stats(A)
     np.save(os.path.join(out, "crop_raw_float64.npy"), A)
 
-    # normalisation
     p = float(np.percentile(np.abs(A), PCT))
     clipped_hi, clipped_lo = int((A > p).sum()), int((A < -p).sum())
     An = ((np.clip(A, -p, p) + p) / (2 * p))
@@ -162,13 +157,12 @@ def main():
     np.save(os.path.join(out, "clean_gray_512_float32.npy"), clean_gray)
     np.save(os.path.join(out, "clean_chw3_512_float32.npy"), clean_chw)
 
-    # noise
     sig = a.sigma255 / 255.0
     rs = np.random.RandomState(a.seed)
-    nA = rs.normal(scale=sig, size=(512, 512))                       # one realisation, repeated
+    nA = rs.normal(scale=sig, size=(512, 512))
     noisyA = np.clip(clean_gray + nA, 0, 1).astype(np.float32)
     noisyA_chw = np.repeat(noisyA[None], 3, axis=0)
-    np.random.seed(a.seed)                                           # original get_noisy_image semantics
+    np.random.seed(a.seed)
     noisyB_chw = np.clip(clean_chw + np.random.normal(scale=sig, size=clean_chw.shape), 0, 1).astype(np.float32)
     np.save(os.path.join(out, f"noisy_A_gray_repeated_s{a.seed}_sigma{int(a.sigma255)}_chw3.npy"), noisyA_chw)
     np.save(os.path.join(out, f"noisy_B_original_per_channel_s{a.seed}_sigma{int(a.sigma255)}_chw3.npy"), noisyB_chw)

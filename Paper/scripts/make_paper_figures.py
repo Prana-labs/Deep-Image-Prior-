@@ -17,9 +17,9 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.patches import FancyBboxPatch, FancyArrowPatch
 
-SSD = os.environ.get("SEISMIC_DIP_ROOT", os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")))  # portable (submission copy)
+SSD = os.environ.get("SEISMIC_DIP_ROOT", os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")))
 sys.path.insert(0, os.path.join(SSD, "baseline_code_snapshot"))
-from dip import metrics, stopping  # noqa: E402
+from dip import metrics, stopping
 
 M = os.path.join(SSD, "Marmousi2_Research")
 L = os.path.join(SSD, "Line32_Research")
@@ -60,7 +60,6 @@ s0 = R["A1_s0"]["s"]
 flat, inp = s0["flat_grey_psnr"], s0["input_psnr"]
 msrc = [os.path.relpath(r["dir"], SSD) + "/{log.csv,summary.json}" for r in R.values()]
 
-# ---------------- M1 PSNR curves (Marmousi2)
 fig, ax = plt.subplots(figsize=(W2, 2.6))
 for c in CONFIGS:
     P = np.stack([r["log"]["psnr_gt"] for r in R.values() if r["cfg"] == c])
@@ -73,7 +72,6 @@ ax.set_xlim(0, 9999); ax.set_ylim(17, 30.5); ax.set_xlabel("Optimization iterati
 ax.legend(ncol=6, loc="upper center", frameon=False, bbox_to_anchor=(0.5, 1.16)); ax.grid(alpha=0.3, lw=0.4)
 save(fig, "M1_marmousi2_psnr_curves.png", msrc)
 
-# ---------------- M2 seed-wise best / final / stop (Marmousi2)
 fig, ax = plt.subplots(figsize=(W1, 2.4))
 for i, c in enumerate(CONFIGS):
     for r in [r for r in R.values() if r["cfg"] == c]:
@@ -88,7 +86,6 @@ ax.scatter([], [], color="0.3", marker="^", s=14, label="best (oracle)"); ax.sca
 ax.scatter([], [], color="k", marker="x", s=14, label="Eq. (8) stop"); ax.legend(fontsize=6, loc="lower left", frameon=False)
 save(fig, "M2_marmousi2_seedwise.png", msrc)
 
-# ---------------- M3 FBC seed 0 (Marmousi2) with the FBC an exact clean output would score (dotted)
 fig, axs = plt.subplots(2, 3, figsize=(W2, 3.6), sharex=True, sharey=True)
 for a, c in zip(axs.ravel(), CONFIGS):
     lg = R[f"{c}_s0"]["log"]
@@ -103,7 +100,6 @@ for a in axs[1]: a.set_xlabel("Optimization iteration")
 for a in axs[:, 0]: a.set_ylabel(r"FBC $\bar H^{(n)}$")
 save(fig, "M3_marmousi2_fbc_seed0.png", [s for s in msrc if "_s0" in s] + ["dataset/processed (clean, noisy A) via dip.metrics.FBC"])
 
-# ---------------- M4 r and Delta r (Marmousi2 seed 0)
 fig, axs = plt.subplots(2, 6, figsize=(W2, 2.9), sharex=True)
 for j, c in enumerate(CONFIGS):
     lg = R[f"{c}_s0"]["log"]; t = R[f"{c}_s0"]["s"]["stop_paper_eq8"]["t"]
@@ -118,7 +114,6 @@ axs[0, 0].set_ylabel(r"$r=\mathcal{B}/\mathcal{S}$"); axs[1, 0].set_ylabel(r"$\D
 fig.tight_layout(pad=0.3)
 save(fig, "M4_marmousi2_ratio_deltar_seed0.png", [s for s in msrc if "_s0" in s] + ["dip.stopping.delta_r_paper"])
 
-# ---------------- M5 reconstructions seed 0 (Marmousi2)
 fig, axs = plt.subplots(2, 7, figsize=(W2, 2.55))
 axs[0, 0].imshow(clean, cmap="gray", vmin=0, vmax=1); axs[0, 0].set_title("(a) clean", fontsize=6.5)
 axs[1, 0].imshow(noisy, cmap="gray", vmin=0, vmax=1); axs[1, 0].set_title(f"(b) noisy {inp:.2f} dB", fontsize=6.5)
@@ -132,7 +127,6 @@ for a in axs.ravel(): a.axis("off")
 fig.tight_layout(pad=0.3)
 save(fig, "M5_marmousi2_reconstructions_seed0.png", [s for s in msrc if "_s0" in s] + ["*/oracle_best.npy, */final.npy"])
 
-# ---------------- M6 zoom (Marmousi2, upper-left 192 x 192)
 sl = (slice(0, 192), slice(0, 192))
 pz = [("clean", clean), ("noisy input", noisy), ("A2 best (oracle)", np.load(os.path.join(R["A2_s0"]["dir"], "oracle_best.npy"))[0]),
       ("B14 step 9,999", np.load(os.path.join(R["B14_s0"]["dir"], "final.npy"))[0]),
@@ -144,7 +138,6 @@ for i, (a, (t_, im)) in enumerate(zip(axs, pz)):
 fig.tight_layout(pad=0.2)
 save(fig, "M6_marmousi2_zoom_seed0.png", ["A2_s0, B14_s0, Dpaper_s0, A1_s0 arrays; dataset/processed clean, noisy A"])
 
-# ---------------- C1 Lipschitz cap: raw vs applied spectral norm, Dpaper s0 (Marmousi2) and B14 s0 (Marmousi2)
 fig, axs = plt.subplots(1, 2, figsize=(W2, 2.2), sharey=True)
 for a, key, lam in ((axs[0], "B14_s0", 1.4), (axs[1], "Dpaper_s0", 2.0)):
     sn = np.genfromtxt(os.path.join(R[key]["dir"], "spectral_norms.csv"), delimiter=",", names=True)
@@ -164,13 +157,12 @@ axs[0].legend(fontsize=6, frameon=False, loc="upper left")
 fig.tight_layout(pad=0.3)
 save(fig, "C1_lipschitz_spectral_norms.png", [os.path.relpath(R[k]["dir"], SSD) + "/spectral_norms.csv" for k in ("B14_s0", "Dpaper_s0")])
 
-# ---------------- C2 Gaussian upsampling: kernels of the repository and their frequency response
 shi_common = __import__("dip.orig", fromlist=["shi_common"]).shi_common()
 w = np.linspace(0, np.pi, 512)
 fig, axs = plt.subplots(1, 2, figsize=(W2, 2.1), gridspec_kw=dict(width_ratios=[1, 2.2]))
 for sg, ls in ((0.1, ":"), (0.5, "-"), (1.0, "--")):
     k = shi_common.get_kernel(kernel_width=5, sigma=sg)
-    m = k.sum(0)                         # separable marginal (rows of the 5x5 kernel summed)
+    m = k.sum(0)
     H = np.abs(np.sum(m[None, :] * np.exp(-1j * w[:, None] * (np.arange(5) - 2)[None, :]), 1))
     axs[1].plot(w / np.pi, H / H[0], ls=ls, color="k", lw=1.0, label=fr"$\sigma$ = {sg}")
     axs[0].plot(np.arange(5) - 2, m, ls=ls, marker="o", ms=2.5, color="k", lw=0.9)
@@ -183,7 +175,6 @@ fig.tight_layout(pad=0.3)
 save(fig, "C2_gaussian_upsampling_response.png", ["original_repo/code/models/common.py:get_kernel (via baseline_code_snapshot/dip/orig.py)"],
      kind="computed from repository kernels")
 
-# ---------------- P1 FBC rings on the spectra of both datasets
 ref32 = np.load(os.path.join(L, "dataset", "processed", "C1", "reference_chw3_512_float32.npy"))[0].astype(np.float64)
 fb = metrics.FBC(hwc(clean))
 ring = np.zeros(512 * 512)
@@ -204,7 +195,6 @@ fig.tight_layout(pad=0.3)
 save(fig, "P1_fbc_rings_spectra.png", ["dip.metrics.FBC ring construction (size 0.2)", "Marmousi2 clean crop", "Line32 C1 reference"],
      kind="computed from data and the repository ring definition")
 
-# ---------------- S1 framework (schematic) and S2 decoder (schematic)
 def fix(t):
     """Unicode symbols outside math mode -> mathtext (cmr10 lacks these glyphs)."""
     for a, b in (("→", r"$\rightarrow$"), ("×", r"$\times$"), ("·", r"$\cdot$"), ("σ", r"$\sigma$"), ("λ", r"$\lambda$")):
@@ -261,7 +251,6 @@ ax.text(0.005, 0.20, fix("Decoder of Shi et al. (models/decoder.py, used unchang
 save(fig, "S2_decoder_schematic.png", ["original_repo/code/models/decoder.py, common.py; baseline_code_snapshot/configs/*.yaml; summary.json n_params"],
      kind="schematic")
 
-# ---------------- copies: Line-32 analysis figures and report figures (unchanged)
 for f in sorted(glob.glob(os.path.join(L, "plots", "full_20261129", "*.png"))):
     shutil.copy2(f, os.path.join(OUT, "L32_" + os.path.basename(f)))
     SRC["L32_" + os.path.basename(f)] = dict(kind="measured (copied unchanged)", sources=[os.path.relpath(f, SSD), "Line32_Research/scripts/analyse_line32_full.py"])

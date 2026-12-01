@@ -13,7 +13,7 @@ import os
 
 import numpy as np
 
-SSD = os.environ.get("SEISMIC_DIP_ROOT", os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")))  # portable (submission copy)
+SSD = os.environ.get("SEISMIC_DIP_ROOT", os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")))
 M = os.path.join(SSD, "Marmousi2_Research")
 L = os.path.join(SSD, "Line32_Research")
 OUT = os.path.join(SSD, "Paper", "tables")
@@ -52,7 +52,6 @@ def at_or_before(arr, t):
     return float(a[ok[-1]]) if len(ok) else None
 
 
-# ------------------------------------------------------------------ Marmousi2
 mr = {}
 for d in sorted(glob.glob(os.path.join(M, "runs", "full_20261128", "*_F_*_s*"))):
     key = d.rsplit("_F_", 1)[1]
@@ -81,7 +80,6 @@ for c in CONFIGS:
     rows.append([c, ms(fp), ms(fs, 3), ms(op), f"{np.mean(ot):.0f}", ", ".join(str(x) for x in st), ms(sp), ms(ss, 3)])
 write("T3_marmousi2_results", ["Configuration", "PSNR, step 9,999 (dB)", "SSIM, step 9,999", "Best PSNR (oracle, dB)",
                                "Mean best step", "Eq. (8) stop steps (seeds 0, 1, 2)", "PSNR at Eq. (8) stop (dB)", "SSIM at Eq. (8) stop"], rows)
-# seed-wise
 rows = []
 for c in CONFIGS:
     for sd in (0, 1, 2):
@@ -95,7 +93,6 @@ reg("m_fbc_final_mean", fb_m, src_m)
 reg("m_fallbacks", {k: v["fallbacks"] for k, v in mr.items() if v["fallbacks"]}, src_m)
 reg("m_code_vs_paper_stop_max_diff", int(max(abs(v["code_step"] - v["stop_t"]) for v in mr.values())), src_m)
 
-# ------------------------------------------------------------------ Line 32 Track A
 A = json.load(open(os.path.join(L, "metrics", "full_20261129_trackA.json")))
 src_a = "Line32_Research/metrics/full_20261129_trackA.json"
 bA = A["baselines"]
@@ -125,7 +122,6 @@ write("TS2_line32_trackA_seedwise", ["Config.", "Seed", "PSNR 4,999", "SSIM 4,99
 reg("a_baselines", bA, src_a); reg("a_band_energy", A["reference_band_energy_fraction"], src_a)
 reg("a_band_snr_db", A["band_snr_db"], src_a); reg("a_fbc_perfect", A["fbc_of_reference_vs_noisy_target"], src_a)
 
-# ------------------------------------------------------------------ Line 32 Track B
 B = json.load(open(os.path.join(L, "metrics", "full_20261129_trackB.json")))
 src_b = "Line32_Research/metrics/full_20261129_trackB.json"
 rows = []
@@ -141,7 +137,6 @@ write("T5_line32_trackB_noref", ["Config.", "SNR$_\\mathrm{est}$ (dB)", "Residua
                                  "Residual coherence", "Transfer in band", "Transfer above band", "Eq. (8) stop steps"], rows)
 reg("b_input", B["input"], src_b)
 
-# ------------------------------------------------------------------ dataset comparison (records)
 pm = json.load(open(os.path.join(M, "dataset", "processed", "preprocessing_record.json")))
 pl = json.load(open(os.path.join(L, "dataset", "processed", "C1", "preprocessing_record.json")))
 reg("m_preprocessing_record_keys", sorted(pm.keys()), "Marmousi2_Research/dataset/processed/preprocessing_record.json")

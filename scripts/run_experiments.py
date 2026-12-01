@@ -50,7 +50,7 @@ for t in (["A"] if m else a.tracks.split(",")):
         proc, tag = os.path.join(HERE, "Line32_Research", "dataset", "processed", "C1"), f"F_{trk}_{{c}}_s{{s}}"
     assert os.path.exists(os.path.join(proc, "preprocessing_record.json")), f"prepare the data first: {proc}"
     os.makedirs(out, exist_ok=True)
-    for s in seeds:            # seed-major order, as in the paper
+    for s in seeds:
         for c in configs:
             jobs.append((t, c, s, out, proc, tag.format(c=c, s=s)))
 

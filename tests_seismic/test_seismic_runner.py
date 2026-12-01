@@ -18,8 +18,8 @@ import yaml
 HERE = os.path.dirname(os.path.abspath(__file__))
 SD = os.path.abspath(os.path.join(HERE, ".."))
 sys.path.insert(0, SD)
-from seismic_dip import data_seismic, guards, seismic_runner  # noqa: E402
-from dip import data as base_data, runner as base_runner  # noqa: E402
+from seismic_dip import data_seismic, guards, seismic_runner
+from dip import data as base_data, runner as base_runner
 
 PROC = os.path.join(SD, "Marmousi2_Research", "dataset", "processed")
 CFG = os.path.join(SD, "baseline_code_snapshot", "configs")
@@ -32,7 +32,7 @@ def cfg(name):
 
 def log_of(run_dir):
     a = np.loadtxt(os.path.join(run_dir, "log.csv"), delimiter=",", skiprows=1)
-    return a[:, :16]  # drop wall-clock column
+    return a[:, :16]
 
 
 def same(a, b):
@@ -106,7 +106,7 @@ def test_gpu_guard_policy():
     assert not ok and "busy" in st["reasons"][0]
     ok, st = guards.check_gpu(status_fn=_st(0, 45000, idle_foreign), samples=2, interval_s=0)
     assert not ok and "free GPU memory" in st["reasons"][0]
-    ok, st = guards.check_gpu(status_fn=_st(25, 4000, []), samples=2, interval_s=0)   # busy, no foreign process
+    ok, st = guards.check_gpu(status_fn=_st(25, 4000, []), samples=2, interval_s=0)
     assert not ok and "busy" in st["reasons"][0]
     ok, st = guards.check_gpu(status_fn=_st(19, 4000, []), samples=2, interval_s=0)
     assert ok
@@ -121,7 +121,7 @@ def test_gpu_guard_override(monkeypatch):
     ok, st = guards.check_gpu(status_fn=busy, samples=2, interval_s=0)
     assert ok and st["max_util_pct"] == 101.0
     ok, st = guards.check_gpu(status_fn=_st(93, 45000, []), samples=2, interval_s=0)
-    assert not ok and "free GPU memory" in st["reasons"][0]   # memory rule always stays
+    assert not ok and "free GPU memory" in st["reasons"][0]
 
 
 def test_ssd_guard(tmp_path):

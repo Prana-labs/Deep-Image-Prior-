@@ -25,7 +25,7 @@ import yaml
 HERE = os.path.dirname(os.path.abspath(__file__))
 SD = os.path.abspath(os.path.join(HERE, ".."))
 sys.path.insert(0, SD)
-from seismic_dip import data_line32, seismic_runner  # noqa: E402
+from seismic_dip import data_line32, seismic_runner
 
 L32 = os.path.join(SD, "Line32_Research")
 PROC = os.path.join(L32, "dataset", "processed", "C1")
@@ -61,7 +61,7 @@ def test_loader_refuses_modified_and_bad_record(tmp_path):
     np.save(d / "trackA_noisy_gray_repeated_s0_sigma25_chw3.npy", a)
     with pytest.raises(RuntimeError, match="SHA-256"):
         data_line32.load(str(d), "A")
-    data_line32.load(str(d), "field")                 # untouched files still load
+    data_line32.load(str(d), "field")
     rec = json.load(open(d / "preprocessing_record.json"))
     rec["window_checks"]["n_corrupt_in_window"] = 1
     json.dump(rec, open(d / "preprocessing_record.json", "w"))
@@ -96,7 +96,7 @@ def test_prepare_refuses_water_column(tmp_path, monkeypatch):
     (root / "dataset" / "raw").mkdir(parents=True)
     os.symlink(RAW, root / "dataset" / "raw" / "CSDS32_1.SGY")
     g = runpy.run_path(PREP, run_name="not_main")
-    g["CROPS"]["BAD"] = (4000, 4511, 0, 511)          # deep-water part: zeroed water column at the top
+    g["CROPS"]["BAD"] = (4000, 4511, 0, 511)
     monkeypatch.setattr(sys, "argv", ["prepare_line32.py", str(root), "--crop", "BAD"])
     with pytest.raises(SystemExit) as e:
         g["main"]()
@@ -114,7 +114,7 @@ def test_runner_line32(variant, tag, tmp_path):
     log = np.loadtxt(os.path.join(run_dir, "log.csv"), delimiter=",", skiprows=1)
     assert log.shape[0] == 12
     if variant == "field":
-        assert np.array_equal(log[:, 3], log[:, 4])     # PSNR vs reference == PSNR vs target: a fit measure only
+        assert np.array_equal(log[:, 3], log[:, 4])
 
 
 def test_marmousi2_path_unchanged(tmp_path):

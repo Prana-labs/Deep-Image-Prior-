@@ -19,7 +19,7 @@
 
 ## Differences between this repository and the code as run
 
-Only path handling differs; no computation was changed:
+Only path handling and comments differ (inline comments were removed); no computation was changed:
 - `analyse_line32_full.py` reads runs from `Line32_Research/runs/`.
 - The paper scripts use the repository root (or `$SEISMIC_DIP_ROOT`) instead of a fixed path.
 - Machine-specific orchestration is replaced by the
