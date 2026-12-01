@@ -1,0 +1,15 @@
+# Python 3.12. Direct dependencies with the exact versions used for the reported results.
+# The complete environment (all transitive packages) is in requirements-lock.txt.
+# torch / torchvision: the results were produced with the CUDA 12.6 build. Install the build that matches your
+# GPU driver, e.g.  pip install torch==2.13.0 torchvision==0.28.0 --index-url https://download.pytorch.org/whl/cu126
+torch==2.13.0
+torchvision==0.28.0
+numpy==2.4.6
+scipy==1.18.1
+scikit-image==0.26.0
+matplotlib==3.11.2
+PyYAML==6.0.4
+pillow==13.0.0
+ImageIO==2.38.2
+opencv-python-headless==5.1.0.95
+pytest==8.4.2

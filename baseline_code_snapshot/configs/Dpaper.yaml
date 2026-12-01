@@ -1,0 +1,15 @@
+name: Dpaper
+arch: decoder_wrapped
+ln_lambda: 2.0
+upsample: gaussian
+sigmas: [0.5, 0.5, 0.5, 0.5, 0.5]
+sn_estimator: power
+n_power_iter: 1
+sigma_noise: 25
+lr: 0.001
+reg_noise_std: 0.0
+num_iter: 10000
+backtracking: true
+show_every: 100
+fbc_size: 0.2
+input: {method: noise, var: 0.1, depth: 32, scale: 32, source: shi}

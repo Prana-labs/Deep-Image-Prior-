@@ -1,0 +1,2 @@
+https://cotuit.er.usgs.gov/Data/1978-015-FA/SE/001/39/CSDS32_1.SGY
+USGS CMGDS dataset 1978-015-FA-SE-001-39 (Line 32 STACK SEGY seismic data), field activity https://cmgds.marine.usgs.gov/fan_info.php?fan=1978-015-FA

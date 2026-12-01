@@ -1,0 +1,12 @@
+name: A1
+arch: decoder
+ln_lambda: 0
+upsample: bilinear
+sigma_noise: 25
+lr: 0.001
+reg_noise_std: 0.0
+num_iter: 10000
+backtracking: true
+show_every: 100
+fbc_size: 0.2
+input: {method: fourier, var: 1.0, depth: 32, scale: 32, source: shi}

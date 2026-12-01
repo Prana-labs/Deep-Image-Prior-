@@ -1,0 +1,11 @@
+name: A2
+arch: skip
+sigma_noise: 25
+lr: 0.01
+reg_noise_std: 0.0333333333333333333
+num_iter: 10000
+backtracking: true
+show_every: 100
+ema: 0.99
+fbc_size: 0.2
+input: {method: noise, var: 0.1, depth: 32, scale: 1, source: uly}
