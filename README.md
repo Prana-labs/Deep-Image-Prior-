@@ -1,5 +1,7 @@
 # Spectral bias in the Deep Image Prior for seismic denoising
 
+**Paper (manuscript):** [Seismic_DIP_Spectral_Bias_Paper.pdf](Seismic_DIP_Spectral_Bias_Paper.pdf)
+
 PyTorch study of how a convolutional decoder fitted to **one noisy image** (no pretraining, no training set) denoises seismic data, and how
 its spectral bias can be measured, controlled and stopped.
 
